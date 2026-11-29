@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
 
 local LocalPlayer = Players.LocalPlayer
 local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
@@ -17,7 +18,7 @@ for _, enumItem in ipairs(Enum.KeyCode:GetEnumItems()) do
 end
 
 -- ==========================================
--- 1. KHỞI TẠO GIAO DIỆN (MỞ RỘNG ĐỂ CHỨA NÚT RESET)
+-- 1. KHỞI TẠO GIAO DIỆN
 -- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "MobileKeybindMapperUltimate"
@@ -26,7 +27,7 @@ ScreenGui.Parent = game:GetService("CoreGui")
 
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 240, 0, 370) -- Tăng chiều cao lên 370px
+MainFrame.Size = UDim2.new(0, 240, 0, 370)
 MainFrame.Position = UDim2.new(0.05, 0, 0.2, 0)
 MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
 MainFrame.BorderSizePixel = 0
@@ -106,17 +107,17 @@ Instance.new("UICorner", BtnResetTargets).CornerRadius = UDim.new(0, 4)
 
 -- Hàng nhập phím
 local bindRows = {
-    {Name = "Forward", Display = "Tiến (Forward):", Fallbacks = {"BindUp", "BindForward"}},
-    {Name = "Backward", Display = "Lùi (Backward):", Fallbacks = {"BindDown", "BindBackward"}},
-    {Name = "Left", Display = "Trái (Left):", Fallbacks = {"BindLeft"}},
-    {Name = "Right", Display = "Phải (Right):", Fallbacks = {"BindRight"}},
+    {Name = "Forward", Display = "Tiến (Forward):", Fallbacks = {"BindUp", "BindForward", "Forward"}},
+    {Name = "Backward", Display = "Lùi (Backward):", Fallbacks = {"BindDown", "BindBackward", "Backward"}},
+    {Name = "Left", Display = "Trái (Left):", Fallbacks = {"BindLeft", "Left"}},
+    {Name = "Right", Display = "Phải (Right):", Fallbacks = {"BindRight", "Right"}},
     {Name = "Activate", Display = "Kích Nổ/Hỏa Lực:", Fallbacks = {"BindFire", "BindActivate", "Activate"}}
 }
 
 local textBoxes = {}
-local startY = 142 -- Đẩy các ô xuống để nhường chỗ cho nút Reset
+local startY = 142
 
-for i, rowData in ipairs(bindRows) do
+for _, rowData in ipairs(bindRows) do
     local Label = Instance.new("TextLabel")
     Label.Size = UDim2.new(0, 110, 0, 25)
     Label.Position = UDim2.new(0, 15, 0, startY)
@@ -127,7 +128,7 @@ for i, rowData in ipairs(bindRows) do
     Label.TextXAlignment = Enum.TextXAlignment.Left
     Label.Font = Enum.Font.SourceSans
     Label.Parent = MainFrame
-    
+
     local TextBox = Instance.new("TextBox")
     TextBox.Size = UDim2.new(0, 80, 0, 24)
     TextBox.Position = UDim2.new(0, 145, 0, startY)
@@ -141,7 +142,7 @@ for i, rowData in ipairs(bindRows) do
     TextBox.ClearTextOnFocus = false
     TextBox.Parent = MainFrame
     Instance.new("UICorner", TextBox).CornerRadius = UDim.new(0, 4)
-    
+
     textBoxes[rowData.Name] = TextBox
     startY = startY + 28
 end
@@ -174,7 +175,9 @@ local dragging, dragInput, dragStart, startPos
 TitleLabel.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true; dragStart = input.Position; startPos = MainFrame.Position
-        input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end)
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
     end
 end)
 TitleLabel.InputChanged:Connect(function(input)
@@ -194,10 +197,10 @@ end)
 -- ==========================================
 -- 3. XỬ LÝ CHỌN KHỐI 3D (ĐA MỤC TIÊU)
 -- ==========================================
-local selectingMode = nil -- Chỉ dùng cho Ghế lái
-local isSelectingTargets = false -- Toggle cho chế độ gom Khối
+local selectingMode = nil
+local isSelectingTargets = false
 local selectedController = nil
-local selectedTargets = {} -- Bảng chứa nhiều khối mục tiêu
+local selectedTargets = {}
 
 local function updateTargetUI()
     BtnResetTargets.Text = "🗑️ Reset Khối Đã Chọn (" .. #selectedTargets .. ")"
@@ -219,13 +222,13 @@ BtnController.Activated:Connect(function()
     selectingMode = "Controller"
     isSelectingTargets = false
     updateTargetUI()
-    
+
     BtnController.Text = "🎯 Chọn ghế lái/công tắc..."
     BtnController.BackgroundColor3 = Color3.fromRGB(230, 126, 34)
 end)
 
 BtnTarget.Activated:Connect(function()
-    selectingMode = nil -- Hủy chế độ chọn ghế nếu đang bật
+    selectingMode = nil
     if selectedController then
         BtnController.Text = "✅ Ghế: " .. selectedController.Name
         BtnController.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
@@ -233,8 +236,7 @@ BtnTarget.Activated:Connect(function()
         BtnController.Text = "🎮 1. Chọn Ghế / Công Tắc"
         BtnController.BackgroundColor3 = Color3.fromRGB(44, 62, 80)
     end
-    
-    -- Chuyển đổi trạng thái Đang gom / Ngừng gom
+
     isSelectingTargets = not isSelectingTargets
     updateTargetUI()
 end)
@@ -248,28 +250,29 @@ Mouse.Button1Down:Connect(function()
     if not selectingMode and not isSelectingTargets then return end
     local target = Mouse.Target
     if not target then return end
-    
+
     local playerBlocks = workspace:FindFirstChild("Blocks") and workspace.Blocks:FindFirstChild(Name)
     if not playerBlocks then return end
-    
+
     local current = target
-    while current and current.Parent ~= playerBlocks do current = current.Parent end
-    
+    while current and current.Parent ~= playerBlocks do
+        current = current.Parent
+    end
+
     if current then
         if selectingMode == "Controller" then
             selectedController = current
             BtnController.Text = "✅ Ghế: " .. current.Name
             BtnController.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
             selectingMode = nil
-            
         elseif isSelectingTargets then
-            -- Chế độ Đa mục tiêu: Kiểm tra xem đã lưu khối này chưa
             local alreadyExists = false
             for _, t in ipairs(selectedTargets) do
-                if t == current then alreadyExists = true break end
+                if t == current then
+                    alreadyExists = true
+                    break
+                end
             end
-            
-            -- Nếu chưa có thì thêm vào danh sách
             if not alreadyExists then
                 table.insert(selectedTargets, current)
                 updateTargetUI()
@@ -279,82 +282,133 @@ Mouse.Button1Down:Connect(function()
 end)
 
 -- ==========================================
--- 4. ĐÓNG GÓI DỮ LIỆU ĐA MỤC TIÊU & GỬI SERVER
+-- 4. ĐÓNG GÓI ĐÚNG CHUẨN BINDTOOL MỚI & GỬI RF
 -- ==========================================
-local function findBindInstance(block, fallbacks)
-    for _, childName in ipairs(fallbacks) do
-        local match = block:FindFirstChild(childName)
-        if match then return match end
+local function getBindActionName(bindChild, row)
+    local actionVal = bindChild:FindFirstChild("ActionName")
+    if actionVal and actionVal:IsA("ValueBase") and typeof(actionVal.Value) == "string" and actionVal.Value ~= "" then
+        return actionVal.Value
     end
+    return row.Name
+end
+
+local function collectBindInstancesForRow(block, row)
+    local results = {}
     for _, child in ipairs(block:GetChildren()) do
-        if string.sub(child.Name, 1, 4) == "Bind" then return child end
+        if string.sub(child.Name, 1, 4) == "Bind" and child.Name ~= "BindingSB" then
+            local actionVal = child:FindFirstChild("ActionName")
+            local actionName = (actionVal and actionVal:IsA("ValueBase") and actionVal.Value) or nil
+
+            local matched = false
+            if actionName == row.Name then
+                matched = true
+            else
+                for _, fb in ipairs(row.Fallbacks) do
+                    if child.Name == fb or actionName == fb then
+                        matched = true
+                        break
+                    end
+                end
+            end
+
+            if matched then
+                table.insert(results, child)
+            end
+        end
     end
-    return nil
+    return results
+end
+
+local function checkAllConnected(controllers, targets)
+    local expected = #controllers * #targets
+    if expected == 0 then return false end
+
+    local targetSet = {}
+    for _, t in ipairs(targets) do
+        targetSet[t] = true
+    end
+
+    local count = 0
+    for _, ctrl in ipairs(controllers) do
+        for _, child in ipairs(ctrl:GetChildren()) do
+            if child:IsA("Beam") and child.Attachment1 and child.Attachment1.Parent and child.Attachment1.Parent.Parent then
+                if targetSet[child.Attachment1.Parent.Parent] then
+                    count = count + 1
+                end
+            end
+        end
+    end
+    return count == expected
+end
+
+local function checkHasSeatInput(controllers)
+    for _, ctrl in ipairs(controllers) do
+        if CollectionService:HasTag(ctrl, "SeatInput") then
+            return true
+        end
+    end
+    return false
 end
 
 BtnSubmit.Activated:Connect(function()
     Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
     local Humanoid = Character:FindFirstChildOfClass("Humanoid")
-    
+
     local bindTool = Character:FindFirstChild("BindTool")
     if not bindTool then
         bindTool = LocalPlayer.Backpack:FindFirstChild("BindTool")
         if bindTool and Humanoid then
             Humanoid:EquipTool(bindTool)
             task.wait(0.15)
+            bindTool = Character:FindFirstChild("BindTool") or LocalPlayer.Backpack:FindFirstChild("BindTool")
         end
     end
-    
+
     if not bindTool then
         BtnSubmit.Text = "❌ KHÔNG TÌM THẤY BINDTOOL!"
         task.delay(1.5, function() BtnSubmit.Text = "⚡ TIẾN HÀNH NỐI MẠCH" end)
         return
     end
-    
-    if not selectedController or #selectedTargets == 0 then
+
+    if not selectedController or not selectedController.Parent or #selectedTargets == 0 then
         BtnSubmit.Text = "❌ CHƯA CHỌN ĐỦ KHỐI/GHẾ!"
         task.delay(1.5, function() BtnSubmit.Text = "⚡ TIẾN HÀNH NỐI MẠCH" end)
         return
     end
 
     local RF = bindTool:FindFirstChild("RF")
-    if not RF then return end
+    if not RF or not RF:IsA("RemoteFunction") then
+        BtnSubmit.Text = "❌ THIẾU BINDTOOL.RF!"
+        task.delay(1.5, function() BtnSubmit.Text = "⚡ TIẾN HÀNH NỐI MẠCH" end)
+        return
+    end
 
     local actionTable = {}
     local keycodeTable = {}
     local hasData = false
 
-    -- Quét qua từng ô Textbox
     for _, row in ipairs(bindRows) do
         local rawText = textBoxes[row.Name].Text
         if rawText and rawText ~= "" then
-            
-            -- Thu thập tất cả instance chức năng từ NHIỀU khối mục tiêu
-            local bindInstancesForThisKey = {}
-            for _, targetBlock in ipairs(selectedTargets) do
-                local bindInstance = findBindInstance(targetBlock, row.Fallbacks)
-                if bindInstance then
-                    table.insert(bindInstancesForThisKey, bindInstance)
+            -- Lấy phím đầu tiên hợp lệ cho hành động (hoặc gán theo ActionName)
+            local firstKeyCode = nil
+            for _, keyStr in ipairs(string.split(rawText, ",")) do
+                local cleanStr = string.upper(string.gsub(keyStr, "%s+", ""))
+                if cleanStr ~= "" and KeyMap[cleanStr] then
+                    firstKeyCode = KeyMap[cleanStr].Value
+                    break
                 end
             end
-            
-            -- Nếu có ít nhất 1 khối bắt được lệnh kết nối
-            if #bindInstancesForThisKey > 0 then
-                -- Cắt chuỗi đa phím
-                local keyStrings = string.split(rawText, ",")
-                local validKeyCount = 0
-                
-                for _, keyStr in ipairs(keyStrings) do
-                    local cleanStr = string.upper(string.gsub(keyStr, "%s+", ""))
-                    if cleanStr ~= "" then
-                        local keyCodeEnum = KeyMap[cleanStr]
-                        if keyCodeEnum then
-                            validKeyCount = validKeyCount + 1
-                            local uniqueId = row.Name .. "_" .. tostring(validKeyCount)
-                            
-                            -- Đưa toản bộ MẢNG các instance vào actionTable (Tính năng Gộp dây siêu tốc)
-                            actionTable[uniqueId] = bindInstancesForThisKey
-                            keycodeTable[uniqueId] = keyCodeEnum.Value
+
+            if firstKeyCode then
+                for _, targetBlock in ipairs(selectedTargets) do
+                    if targetBlock and targetBlock.Parent then
+                        local foundBinds = collectBindInstancesForRow(targetBlock, row)
+                        for _, bindInst in ipairs(foundBinds) do
+                            local actKey = getBindActionName(bindInst, row)
+                            actionTable[actKey] = actionTable[actKey] or {}
+                            table.insert(actionTable[actKey], bindInst)
+                            keycodeTable[actKey] = firstKeyCode
                             hasData = true
                         end
                     end
@@ -364,29 +418,32 @@ BtnSubmit.Activated:Connect(function()
     end
 
     if not hasData then
-        BtnSubmit.Text = "❌ LỖI: SAI TÊN PHÍM HOẶC KHỐI!"
+        BtnSubmit.Text = "❌ LỖI: SAI PHÍM HOẶC KHỐI!"
         task.delay(1.5, function() BtnSubmit.Text = "⚡ TIẾN HÀNH NỐI MẠCH" end)
         return
     end
 
-    -- Bắn luồng Server (Giả lập PC chuẩn)
-    local success, err = pcall(function()
-        RF:InvokeServer(actionTable, selectedController, keycodeTable, false, false)
+    local controllerList = { selectedController }
+    local allConnected = checkAllConnected(controllerList, selectedTargets)
+    local hasSeatInput = checkHasSeatInput(controllerList)
+
+    local ok, result = pcall(function()
+        return RF:InvokeServer(actionTable, controllerList, keycodeTable, allConnected, hasSeatInput)
     end)
 
-    if success then
+    if ok and result ~= false then
         BtnSubmit.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
         BtnSubmit.Text = "✅ ĐÃ NỐI XONG (" .. #selectedTargets .. " Khối)!"
-        
-        -- Tự động ngắt chế độ chọn sau khi nối xong cho an toàn
+
         isSelectingTargets = false
         updateTargetUI()
-        
-        task.delay(1.5, function() 
-            BtnSubmit.Text = "⚡ TIẾN HÀNH NỐI MẠCH" 
+
+        task.delay(1.5, function()
+            BtnSubmit.Text = "⚡ TIẾN HÀNH NỐI MẠCH"
             BtnSubmit.BackgroundColor3 = Color3.fromRGB(231, 76, 60)
         end)
     else
+        warn("[KeybindMapper] InvokeServer lỗi/bị từ chối:", result)
         BtnSubmit.Text = "❌ LỖI GỬI LỆNH!"
         task.delay(1.5, function() BtnSubmit.Text = "⚡ TIẾN HÀNH NỐI MẠCH" end)
     end
